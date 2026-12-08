@@ -69,23 +69,17 @@ flowchart TD
     A["Raw Excel Dataset"] --> B["Data Preprocessing"]
     B --> C["Clean Hourly Demand Data"]
     C --> D["Feature Engineering"]
-    D --> E["Lag Features"]
-    D --> F["Rolling Statistics"]
-    D --> G["Calendar and Cyclical Features"]
-    E --> H["Supervised Learning Dataset"]
-    F --> H
-    G --> H
-    H --> I["Chronological Data Splitting"]
-    I --> J["Seasonal Naive Baseline"]
-    I --> K["LightGBM Residual Model"]
-    J --> L["Baseline Forecast"]
-    K --> M["Predicted Residual"]
-    L --> N["Final 24-Hour Forecast"]
-    M --> N
-    N --> O["Forecast CSV"]
-    N --> P["Streamlit Dashboard"]
-    
-    Q["Pytest Test Suite"] --> R["GitHub Actions CI"]
+    D --> E["Supervised Dataset"]
+    E --> F["Chronological Data Split"]
+    F --> G["Seasonal Naive Baseline"]
+    F --> H["LightGBM Residual Model"]
+    G --> I["Baseline Forecast"]
+    H --> J["Predicted Residual"]
+    I --> K["Final 24-Hour Forecast"]
+    J --> K
+    K --> L["Streamlit Dashboard"]
+    K --> M["Forecast CSV"]
+    N["Pytest"] --> O["GitHub Actions"]
 ```
 
 ## Methodology
@@ -240,49 +234,30 @@ Dashboard features:
 | CI/CD | GitHub Actions |
 | Version Control | Git, GitHub |
 
+
 ## Project Structure
 
 ```text
 GridPulse-IN/
-│
 ├── data/
 │   ├── raw/
 │   └── processed/
-│
 ├── notebooks/
-│
 ├── src/
-│   ├── __init__.py
-│   ├── data_loader.py
-│   ├── preprocessing.py
-│   ├── feature_engineering.py
-│   ├── train.py
-│   ├── train_residual.py
-│   ├── evaluate.py
-│   ├── evaluate_residual.py
-│   └── forecast.py
-│
 ├── models/
-│
 ├── reports/
-│
 ├── dashboard/
 │   └── app.py
-│
 ├── tests/
-│   ├── test_preprocessing.py
-│   ├── test_feature_engineering.py
-│   └── test_forecast.py
-│
 ├── .github/
 │   └── workflows/
 │       └── tests.yml
-│
 ├── requirements.txt
 ├── config.py
 ├── .gitignore
 └── README.md
 ```
+
 
 ## Installation and Execution
 
