@@ -238,24 +238,47 @@ Dashboard features:
 ## Project Structure
 
 ```text
+
 GridPulse-IN/
+│
 ├── data/
 │   ├── raw/
 │   └── processed/
+│
 ├── notebooks/
+│
 ├── src/
+│   ├── __init__.py
+│   ├── data_loader.py
+│   ├── preprocessing.py
+│   ├── feature_engineering.py
+│   ├── train.py
+│   ├── train_residual.py
+│   ├── evaluate.py
+│   ├── evaluate_residual.py
+│   └── forecast.py
+│
 ├── models/
+│
 ├── reports/
+│
 ├── dashboard/
 │   └── app.py
+│
 ├── tests/
+│   ├── test_preprocessing.py
+│   ├── test_feature_engineering.py
+│   └── test_forecast.py
+│
 ├── .github/
 │   └── workflows/
 │       └── tests.yml
+│
 ├── requirements.txt
 ├── config.py
 ├── .gitignore
 └── README.md
+
 ```
 
 
