@@ -1,0 +1,66 @@
+{
+    "validation_scores": {
+        "Seasonal Naive": {
+            "MAE": 4837.598493059263,
+            "RMSE": 7740.728145716402,
+            "MAPE": 2.52274192962389
+        },
+        "LightGBM": {
+            "MAE": 7959.817762215998,
+            "RMSE": 9907.604299532088,
+            "MAPE": 4.024639598981413
+        },
+        "XGBoost": {
+            "MAE": 7440.820759532389,
+            "RMSE": 9323.761864925944,
+            "MAPE": 3.745346736420023
+        }
+    },
+    "selected_model": "Seasonal Naive",
+    "test_scores": {
+        "Seasonal Naive": {
+            "MAE": 6585.936210290828,
+            "RMSE": 8990.875144211997,
+            "MAPE": 3.29648679660416
+        },
+        "LightGBM": {
+            "MAE": 6000.008307318585,
+            "RMSE": 7666.255984969172,
+            "MAPE": 2.979577078654621
+        },
+        "XGBoost": {
+            "MAE": 6044.132987905482,
+            "RMSE": 7723.159316568196,
+            "MAPE": 2.996695429204355
+        }
+    },
+    "training_samples": 212448,
+    "validation_samples": 44952,
+    "test_samples": 44700,
+    "features": [
+        "demand_at_origin",
+        "demand_lag_1h",
+        "demand_lag_2h",
+        "demand_lag_3h",
+        "demand_lag_24h",
+        "demand_lag_48h",
+        "demand_lag_72h",
+        "demand_lag_168h",
+        "demand_lag_336h",
+        "rolling_mean_24h",
+        "rolling_mean_168h",
+        "rolling_std_24h",
+        "horizon",
+        "hour",
+        "day_of_week",
+        "day_of_month",
+        "month",
+        "is_weekend",
+        "hour_sin",
+        "hour_cos",
+        "day_sin",
+        "day_cos",
+        "year_sin",
+        "year_cos"
+    ]
+}

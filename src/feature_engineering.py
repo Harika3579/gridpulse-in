@@ -28,7 +28,7 @@ def create_features():
 
     # Validate hourly frequency
     if not timestamps.diff().dropna().eq(
-        pd.Timedelta(hours=1)
+        pd.Timedelta(1, unit="h")
     ).all():
         raise ValueError("Dataset is not continuous hourly data.")
 
@@ -62,7 +62,7 @@ def create_features():
     for horizon in FORECAST_HORIZONS:
 
         future_timestamp = (
-            timestamps + pd.Timedelta(hours=horizon)
+            timestamps + pd.Timedelta(horizon, unit="h")
         )
 
         # Calendar features describe the target hour
