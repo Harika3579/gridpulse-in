@@ -16,6 +16,16 @@ FORECAST_FILE = ROOT / "reports/next_24h_forecast.csv"
 RESULTS_FILE = ROOT / "reports/residual_model_results.json"
 HORIZON_FILE = ROOT / "reports/residual_horizon_metrics.csv"
 
+# Custom dataset forecasting
+sys.path.insert(0, str(ROOT))
+
+from src.custom_forecasting import (
+    validate_dataset,
+    create_supervised_data,
+    train_custom_model,
+    generate_custom_forecast,
+)
+
 # Page configuration
 st.set_page_config(
     page_title="GridPulse-IN | Demand Forecasting",
@@ -39,6 +49,243 @@ st.markdown(
     """,
     unsafe_allow_html=True,
 )
+
+# Forecasting mode selection
+st.sidebar.title("Forecasting Mode")
+
+forecast_mode = st.sidebar.radio(
+    "Choose a forecasting mode",
+    [
+        "Indian Grid Forecast",
+        "Custom Dataset Forecast",
+    ],
+)
+
+if forecast_mode == "Custom Dataset Forecast":
+
+    st.title("📂 Custom Electricity Demand Forecast")
+    st.write(
+        "Upload your own hourly electricity-demand dataset "
+        "to train a forecasting model and predict the next 24 hours."
+    )
+
+    st.info(
+        "Required data: continuous hourly observations with "
+        "a timestamp column and a numerical electricity-demand column."
+    )
+
+    uploaded_file = st.file_uploader(
+        "Upload your CSV dataset",
+        type=["csv"],
+        key="custom_demand_upload",
+    )
+
+    if uploaded_file is not None:
+
+        try:
+            uploaded_df = pd.read_csv(uploaded_file)
+
+            if uploaded_df.empty:
+                raise ValueError("The uploaded CSV is empty.")
+
+            st.markdown("### Dataset Preview")
+            st.dataframe(
+                uploaded_df.head(10),
+                use_container_width=True,
+            )
+
+            col1, col2 = st.columns(2)
+
+            with col1:
+                timestamp_column = st.selectbox(
+                    "Select timestamp column",
+                    uploaded_df.columns,
+                )
+
+            with col2:
+                demand_column = st.selectbox(
+                    "Select electricity-demand column",
+                    uploaded_df.columns,
+                    index=min(1, len(uploaded_df.columns) - 1),
+                )
+
+            if st.button(
+                "Train Model & Generate Forecast",
+                type="primary",
+            ):
+
+                with st.spinner(
+                    "Validating data and preparing features..."
+                ):
+                    custom_data = validate_dataset(
+                        uploaded_df,
+                        timestamp_column,
+                        demand_column,
+                    )
+
+                    supervised = create_supervised_data(
+                        custom_data
+                    )
+
+                st.success("Dataset validation completed.")
+
+                st.write(
+                    f"**Historical observations:** "
+                    f"{len(custom_data):,}"
+                )
+
+                st.write(
+                    f"**Training samples generated:** "
+                    f"{len(supervised):,}"
+                )
+
+                with st.spinner(
+                    "Training and evaluating LightGBM model..."
+                ):
+                    custom_model, metrics = train_custom_model(
+                        supervised
+                    )
+
+                st.success("Model training completed.")
+
+                st.markdown("### Model Evaluation")
+
+                baseline = metrics["baseline"]
+                model_metrics = metrics["model"]
+
+                metric_df = pd.DataFrame({
+                    "Metric": ["MAE", "RMSE", "MAPE"],
+                    "Seasonal Naive": [
+                        baseline["MAE"],
+                        baseline["RMSE"],
+                        baseline["MAPE"],
+                    ],
+                    "LightGBM Residual": [
+                        model_metrics["MAE"],
+                        model_metrics["RMSE"],
+                        model_metrics["MAPE"],
+                    ],
+                })
+
+                st.dataframe(
+                    metric_df.style.format({
+                        "Seasonal Naive": "{:,.2f}",
+                        "LightGBM Residual": "{:,.2f}",
+                    }),
+                    use_container_width=True,
+                    hide_index=True,
+                )
+
+                st.metric(
+                    "Test MAE Improvement",
+                    f"{metrics['mae_improvement_percent']:.2f}%",
+                )
+
+                st.caption(
+                    "Evaluation is performed on a chronological "
+                    "held-out test period. Negative improvement means "
+                    "the model performed worse than the baseline."
+                )
+
+                with st.spinner(
+                    "Generating the next 24-hour forecast..."
+                ):
+                    custom_forecast = generate_custom_forecast(
+                        custom_data,
+                        custom_model,
+                    )
+
+                st.markdown("### Next 24-Hour Forecast")
+
+                peak = custom_forecast.loc[
+                    custom_forecast["forecast_demand_mw"].idxmax()
+                ]
+
+                c1, c2, c3 = st.columns(3)
+
+                c1.metric(
+                    "Peak Forecast Demand",
+                    f"{peak['forecast_demand_mw']:,.2f}",
+                )
+
+                c2.metric(
+                    "Average Forecast Demand",
+                    f"{custom_forecast['forecast_demand_mw'].mean():,.2f}",
+                )
+
+                c3.metric(
+                    "Forecast Horizon",
+                    "24 Hours",
+                )
+
+                fig = px.line(
+                    custom_forecast,
+                    x="forecast_timestamp",
+                    y=[
+                        "seasonal_naive",
+                        "forecast_demand_mw",
+                    ],
+                    markers=True,
+                    labels={
+                        "forecast_timestamp": "Forecast Time",
+                        "value": "Demand",
+                        "variable": "Forecast",
+                    },
+                    title="Custom Dataset: 24-Hour Demand Forecast",
+                    template="plotly_dark",
+                )
+
+                fig.update_layout(
+                    height=450,
+                    hovermode="x unified",
+                )
+
+                st.plotly_chart(
+                    fig,
+                    use_container_width=True,
+                )
+
+                st.markdown("### Forecast Results")
+
+                display = custom_forecast[
+                    [
+                        "forecast_timestamp",
+                        "horizon",
+                        "seasonal_naive",
+                        "predicted_residual_mw",
+                        "forecast_demand_mw",
+                    ]
+                ].copy()
+
+                display.columns = [
+                    "Forecast Time",
+                    "Horizon (Hours)",
+                    "Seasonal Naive",
+                    "Predicted Correction",
+                    "Final Forecast",
+                ]
+
+                st.dataframe(
+                    display.style.format({
+                        "Seasonal Naive": "{:,.2f}",
+                        "Predicted Correction": "{:,.2f}",
+                        "Final Forecast": "{:,.2f}",
+                    }),
+                    use_container_width=True,
+                    hide_index=True,
+                )
+
+                st.download_button(
+                    "Download Custom Forecast CSV",
+                    data=custom_forecast.to_csv(index=False),
+                    file_name="custom_24_hour_forecast.csv",
+                    mime="text/csv",
+                )
+
+        except Exception as error:
+            st.error(f"Unable to process dataset: {error}")
+
+    st.stop()
 
 # Load data
 @st.cache_data
