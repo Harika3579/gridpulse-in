@@ -5,10 +5,10 @@
         "MAPE": 2.52274192962389
     },
     "residual_model": {
-        "MAE": 3407.4845502633952,
-        "RMSE": 6297.9038313028195,
-        "MAPE": 1.7952650223921083
+        "MAE": 3369.491970161126,
+        "RMSE": 6305.245006861281,
+        "MAPE": 1.7811239748613645
     },
-    "mae_improvement_percent": 29.56247701928388,
-    "best_iteration": 59
+    "mae_improvement_percent": 30.347837361957602,
+    "best_iteration": 121
 }

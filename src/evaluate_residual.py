@@ -20,7 +20,7 @@ origins = pd.DatetimeIndex(
 n = len(origins)
 train_cut = origins[int(n * 0.70)]
 val_cut = origins[int(n * 0.85)]
-embargo = pd.Timedelta(hours=24)
+embargo = pd.Timedelta(24, unit="h")
 
 test = df[
     df["origin_timestamp"] >= val_cut + embargo
@@ -33,23 +33,32 @@ model = joblib.load("models/lightgbm_residual_model.joblib")
 demand_lookup = raw.set_index("Timestamp")["Demand (MW)"]
 
 baseline_timestamps = (
-    test["forecast_timestamp"] - pd.Timedelta(hours=24)
+    test["forecast_timestamp"] - pd.Timedelta(24, unit="h")
 )
 
 test["seasonal_naive"] = baseline_timestamps.map(demand_lookup)
 
 if test["seasonal_naive"].isna().any():
     raise ValueError("Missing seasonal-naive baseline values.")
-
 excluded = [
     "origin_timestamp",
     "forecast_timestamp",
     "target",
+    "residual_target",
+    "seasonal_naive",
 ]
 
 features = [col for col in test.columns if col not in excluded]
 
 X_test = test[features]
+expected_features = model.booster_.feature_name()
+
+if list(X_test.columns) != expected_features:
+    raise ValueError(
+        f"Feature mismatch!\n"
+        f"Expected: {expected_features}\n"
+        f"Received: {list(X_test.columns)}"
+    )
 actual = test["target"].to_numpy()
 
 baseline_predictions = test["seasonal_naive"].to_numpy()

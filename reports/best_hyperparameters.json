@@ -1,0 +1,15 @@
+{
+    "best_params": {
+        "n_estimators": 1000,
+        "learning_rate": 0.02,
+        "num_leaves": 15,
+        "max_depth": 8,
+        "min_child_samples": 60,
+        "subsample": 0.9,
+        "colsample_bytree": 0.8,
+        "reg_lambda": 5.0
+    },
+    "best_cv_mae_mw": 4342.4114190320315,
+    "search_iterations": 12,
+    "time_series_folds": 3
+}

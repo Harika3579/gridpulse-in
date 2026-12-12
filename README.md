@@ -49,6 +49,7 @@ This project investigates whether machine learning models can improve upon a sea
 - Compare machine learning predictions against a baseline model.
 - Build an interactive Streamlit dashboard.
 - Implement automated testing using Pytest and GitHub Actions.
+- Optimize LightGBM hyperparameters using randomized search and time-series cross-validation.
 
 ## Forecasting Modes
 
@@ -270,6 +271,22 @@ This approach allows the model to learn corrections to the daily seasonal patter
 
 The custom forecasting workflow trains a separate model using the uploaded dataset.
 
+### 6. Hyperparameter Tuning
+
+The LightGBM residual model is optimized using randomized hyperparameter search.
+
+The tuning process includes:
+
+- Randomized search across 12 hyperparameter configurations.
+- 3-fold time-series cross-validation using `TimeSeriesSplit`.
+- A 24-hour gap between training and validation folds to reduce temporal leakage.
+- Mean Absolute Error (MAE) as the model-selection metric.
+- Selection of the best-performing hyperparameter configuration.
+
+The selected configuration achieved a mean cross-validation MAE of **4,342.41 MW**.
+
+The selected hyperparameters are then used to train the final residual model, which is evaluated on a separate chronological held-out test set.
+
 ## Model Evaluation
 
 The models are evaluated using three regression metrics:
@@ -290,17 +307,21 @@ The models are evaluated using three regression metrics:
 
 ### Indian Grid Forecast — Held-Out Test Results
 
-| Metric | Seasonal Naive | Residual LightGBM |
+The final tuned LightGBM residual model was evaluated on a separate held-out test dataset.
+
+| Metric | Seasonal Naive | Tuned Residual LightGBM |
 |---|---:|---:|
-| MAE (MW) | 6,585.94 | 4,996.61 |
-| RMSE (MW) | 8,990.88 | 6,914.37 |
-| MAPE | 3.30% | 2.51% |
+| MAE (MW) | 6,585.94 | **4,980.93** |
+| RMSE (MW) | 8,990.88 | **6,894.52** |
+| MAPE | 3.30% | **2.50%** |
 
-**Held-out test MAE improvement: 24.13%**
+**Held-out test MAE improvement: 24.37%**
 
-The residual LightGBM model outperformed the Seasonal Naive baseline on the held-out test set.
+The tuned residual LightGBM model reduced test MAE by 24.37% compared with the Seasonal Naive baseline.
 
-It also achieved lower MAE across all 24 forecast horizons in the test evaluation.
+It achieved lower MAE across **all 24 forecast horizons**, demonstrating consistent improvement throughout the prediction window.
+
+The final test evaluation generated 44,700 predictions, saved in `reports/test_predictions.csv`.
 
 ### Custom Dataset Forecast — Demonstration
 
@@ -386,6 +407,7 @@ GridPulse-IN/
 │   ├── feature_engineering.py
 │   ├── train.py
 │   ├── train_residual.py
+│   ├── tune_residual.py
 │   ├── evaluate.py
 │   ├── evaluate_residual.py
 │   ├── forecast.py

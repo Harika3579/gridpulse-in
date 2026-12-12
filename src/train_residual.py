@@ -20,7 +20,7 @@ n = len(origins)
 
 train_cut = origins[int(n * 0.70)]
 val_cut = origins[int(n * 0.85)]
-embargo = pd.Timedelta(hours=24)
+embargo = pd.Timedelta(24, unit="h")
 
 train = df[df["origin_timestamp"] < train_cut].copy()
 
@@ -35,7 +35,7 @@ demand_lookup = raw.set_index("Timestamp")["Demand (MW)"]
 def add_baseline(data):
     data = data.copy()
     baseline_timestamps = (
-        data["forecast_timestamp"] - pd.Timedelta(hours=24)
+        data["forecast_timestamp"] - pd.Timedelta(24, unit="h")
     )
     data["seasonal_naive"] = baseline_timestamps.map(demand_lookup)
 
@@ -58,6 +58,7 @@ excluded = [
     "forecast_timestamp",
     "target",
     "residual_target",
+    "seasonal_naive",
 ]
 
 features = [col for col in train.columns if col not in excluded]
@@ -73,21 +74,23 @@ print("Validation samples:", len(validation))
 print("Features:", len(features))
 
 # Train residual correction model
+
 model = lgb.LGBMRegressor(
     objective="regression",
-    n_estimators=2000,
-    learning_rate=0.03,
-    num_leaves=31,
-    max_depth=-1,
-    min_child_samples=40,
-    subsample=0.8,
+    n_estimators=1000,
+    learning_rate=0.02,
+    num_leaves=15,
+    max_depth=8,
+    min_child_samples=60,
+    subsample=0.9,
     subsample_freq=1,
     colsample_bytree=0.8,
-    reg_lambda=1.0,
+    reg_lambda=5.0,
     random_state=42,
     n_jobs=-1,
     verbosity=-1,
 )
+
 
 model.fit(
     X_train,
