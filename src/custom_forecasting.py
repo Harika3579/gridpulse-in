@@ -323,6 +323,12 @@ def train_custom_model(supervised):
         "training_samples": int(len(train)),
         "validation_samples": int(len(validation)),
         "best_iteration": int(final_estimators),
+        "test_period_start": pd.Timestamp(
+            test["forecast_timestamp"].min()
+        ).isoformat(),
+        "test_period_end": pd.Timestamp(
+            test["forecast_timestamp"].max()
+        ).isoformat(),
     }
 
     return final_model, metrics

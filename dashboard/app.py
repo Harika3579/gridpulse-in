@@ -2,7 +2,7 @@
 import json
 import sys
 from pathlib import Path
-
+import io
 import pandas as pd
 import plotly.express as px
 import streamlit as st
@@ -61,7 +61,280 @@ forecast_mode = st.sidebar.radio(
     ],
 )
 
+
 if forecast_mode == "Custom Dataset Forecast":
+
+    st.title("📂 Custom Electricity Demand Forecast")
+    st.write(
+        "Upload hourly electricity-demand data to train a "
+        "LightGBM model and forecast the next 24 hours."
+    )
+
+    st.info(
+        "Required: continuous hourly timestamps and positive "
+        "numerical electricity-demand values. Minimum history: "
+        "1,000 observations."
+    )
+
+    uploaded_file = st.file_uploader(
+        "Upload your CSV dataset",
+        type=["csv"],
+        key="custom_demand_upload",
+    )
+
+    if uploaded_file is not None:
+
+        try:
+            uploaded_df = pd.read_csv(
+                io.BytesIO(uploaded_file.getvalue())
+            )
+
+            if uploaded_df.empty or len(uploaded_df.columns) < 2:
+                raise ValueError(
+                    "CSV must contain at least two columns."
+                )
+
+            st.markdown("### Dataset Preview")
+            st.dataframe(
+                uploaded_df.head(10),
+                use_container_width=True,
+            )
+
+            col1, col2 = st.columns(2)
+
+            with col1:
+                timestamp_column = st.selectbox(
+                    "Select timestamp column",
+                    uploaded_df.columns,
+                    key="custom_timestamp_column",
+                )
+
+            with col2:
+                demand_column = st.selectbox(
+                    "Select electricity-demand column",
+                    uploaded_df.columns,
+                    index=min(1, len(uploaded_df.columns) - 1),
+                    key="custom_demand_column",
+                )
+
+            upload_key = (
+                uploaded_file.name,
+                uploaded_file.size,
+                timestamp_column,
+                demand_column,
+            )
+
+            if st.button(
+                "Train Model & Generate Forecast",
+                type="primary",
+            ):
+
+                try:
+                    with st.spinner("Validating dataset..."):
+                        custom_data = validate_dataset(
+                            uploaded_df,
+                            timestamp_column,
+                            demand_column,
+                        )
+
+                        supervised = create_supervised_data(
+                            custom_data
+                        )
+
+                    with st.spinner(
+                        "Training and evaluating LightGBM..."
+                    ):
+                        custom_model, metrics = train_custom_model(
+                            supervised
+                        )
+
+                    with st.spinner("Generating forecast..."):
+                        custom_forecast = generate_custom_forecast(
+                            custom_data,
+                            custom_model,
+                        )
+
+                    # Save results across Streamlit reruns.
+                    st.session_state["custom_forecast_results"] = {
+                        "upload_key": upload_key,
+                        "observations": len(custom_data),
+                        "training_samples": len(supervised),
+                        "metrics": metrics,
+                        "forecast": custom_forecast,
+                    }
+
+                    st.success(
+                        "Training and forecasting completed!"
+                    )
+
+                except Exception as error:
+                    st.error(f"Unable to process dataset: {error}")
+
+            # Display saved results even after Streamlit reruns.
+            saved = st.session_state.get(
+                "custom_forecast_results"
+            )
+
+            if saved is not None and saved["upload_key"] == upload_key:
+
+                metrics = saved["metrics"]
+                custom_forecast = saved["forecast"]
+
+                st.divider()
+                st.markdown("### Dataset Information")
+
+                st.write(
+                    f"**Historical observations:** "
+                    f"{saved['observations']:,}"
+                )
+
+                st.write(
+                    f"**Supervised samples:** "
+                    f"{saved['training_samples']:,}"
+                )
+
+                st.markdown("### Model Evaluation")
+
+                baseline = metrics["baseline"]
+                model_metrics = metrics["model"]
+
+                metric_df = pd.DataFrame({
+                    "Metric": ["MAE", "RMSE", "MAPE"],
+                    "Seasonal Naive": [
+                        baseline["MAE"],
+                        baseline["RMSE"],
+                        baseline["MAPE"],
+                    ],
+                    "LightGBM Residual": [
+                        model_metrics["MAE"],
+                        model_metrics["RMSE"],
+                        model_metrics["MAPE"],
+                    ],
+                })
+
+                st.dataframe(
+                    metric_df.style.format({
+                        "Seasonal Naive": "{:,.2f}",
+                        "LightGBM Residual": "{:,.2f}",
+                    }),
+                    use_container_width=True,
+                    hide_index=True,
+                )
+
+                start = pd.Timestamp(metrics["test_period_start"])
+                end = pd.Timestamp(metrics["test_period_end"])
+
+                st.write(
+                    f"**Test period:** {start} to {end}"
+                )
+
+                st.write(
+                    f"**Test samples:** {metrics['test_samples']:,}"
+                )
+
+                improvement = metrics["mae_improvement_percent"]
+
+                st.metric(
+                    "Test MAE Improvement",
+                    f"{improvement:.2f}%",
+                )
+
+                st.caption(
+                    "Positive improvement means LightGBM reduced "
+                    "MAE compared with Seasonal Naive. Negative "
+                    "improvement means the baseline performed better."
+                )
+
+                st.markdown("### Next 24-Hour Forecast")
+
+                peak = custom_forecast.loc[
+                    custom_forecast["forecast_demand_mw"].idxmax()
+                ]
+
+                c1, c2, c3 = st.columns(3)
+
+                c1.metric(
+                    "Peak Forecast Demand",
+                    f"{peak['forecast_demand_mw']:,.2f} MW",
+                )
+
+                c2.metric(
+                    "Average Forecast Demand",
+                    f"{custom_forecast['forecast_demand_mw'].mean():,.2f} MW",
+                )
+
+                c3.metric("Forecast Horizon", "24 Hours")
+
+                fig = px.line(
+                    custom_forecast,
+                    x="forecast_timestamp",
+                    y=[
+                        "seasonal_naive",
+                        "forecast_demand_mw",
+                    ],
+                    markers=True,
+                    labels={
+                        "forecast_timestamp": "Forecast Time",
+                        "value": "Demand (MW)",
+                        "variable": "Forecast",
+                    },
+                    title="Custom Dataset: 24-Hour Demand Forecast",
+                    template="plotly_dark",
+                )
+
+                fig.update_layout(
+                    height=450,
+                    hovermode="x unified",
+                )
+
+                st.plotly_chart(
+                    fig,
+                    use_container_width=True,
+                )
+
+                st.markdown("### Forecast Results")
+
+                display = custom_forecast[
+                    [
+                        "forecast_timestamp",
+                        "horizon",
+                        "seasonal_naive",
+                        "predicted_residual_mw",
+                        "forecast_demand_mw",
+                    ]
+                ].copy()
+
+                display.columns = [
+                    "Forecast Time",
+                    "Horizon (Hours)",
+                    "Seasonal Naive (MW)",
+                    "Predicted Correction (MW)",
+                    "Final Forecast (MW)",
+                ]
+
+                st.dataframe(
+                    display.style.format({
+                        "Seasonal Naive (MW)": "{:,.2f}",
+                        "Predicted Correction (MW)": "{:,.2f}",
+                        "Final Forecast (MW)": "{:,.2f}",
+                    }),
+                    use_container_width=True,
+                    hide_index=True,
+                )
+
+                st.download_button(
+                    "Download Custom Forecast CSV",
+                    data=custom_forecast.to_csv(index=False),
+                    file_name="custom_24_hour_forecast.csv",
+                    mime="text/csv",
+                    key="custom_forecast_download",
+                )
+
+        except Exception as error:
+            st.error(f"Unable to read uploaded CSV: {error}")
+
+    st.stop()
+
 
     st.title("📂 Custom Electricity Demand Forecast")
     st.write(
