@@ -1,4 +1,6 @@
 # GridPulse-IN: 24-Hour Electricity Demand Forecasting
+## Live Demo
+Check out the live application here: [View Live App](https://gridpulse-in-bqesxtdv45y8ewqwlssfvk.streamlit.app/)
 
 ![Tests](https://github.com/Harika3579/GridPulse-IN/actions/workflows/tests.yml/badge.svg)
 
