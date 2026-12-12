@@ -53,6 +53,7 @@ def test_duplicate_timestamp_is_rejected(valid_dataset):
 
 def test_non_numeric_demand_is_rejected(valid_dataset):
     invalid = valid_dataset.copy()
+    invalid["demand"] = invalid["demand"].astype(object)
     invalid.loc[10, "demand"] = "invalid"
 
     with pytest.raises(ValueError, match="Invalid timestamps"):

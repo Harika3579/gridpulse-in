@@ -80,13 +80,16 @@ def validate_dataset(df, timestamp_column, demand_column):
 
     timestamps = pd.DatetimeIndex(data["Timestamp"])
 
-    if not (
-        timestamps.to_series().diff().dropna()
-        == pd.Timedelta(hours=1)
-    ).all():
+    time_differences = (
+        data["Timestamp"]
+        .diff()
+        .dropna()
+        .dt.total_seconds()
+    )
+
+    if not time_differences.eq(3600).all():
         raise ValueError(
-            "Data must contain continuous hourly timestamps. "
-            "Missing or irregular hours are not supported."
+            "Timestamps must have continuous hourly intervals."
         )
 
     if len(data) < MIN_HISTORY:

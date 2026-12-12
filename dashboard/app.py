@@ -322,9 +322,27 @@ if forecast_mode == "Custom Dataset Forecast":
                     hide_index=True,
                 )
 
+                download_columns = [
+                    "forecast_timestamp",
+                    "horizon",
+                    "seasonal_naive",
+                    "predicted_residual_mw",
+                    "forecast_demand_mw",
+                ]
+
+                download_df = custom_forecast[download_columns].copy()
+
+                download_df.columns = [
+                    "Forecast Time",
+                    "Horizon (Hours)",
+                    "Seasonal Naive (MW)",
+                    "Predicted Correction (MW)",
+                    "Final Forecast (MW)",
+                ]
+
                 st.download_button(
                     "Download Custom Forecast CSV",
-                    data=custom_forecast.to_csv(index=False),
+                    data=download_df.to_csv(index=False),
                     file_name="custom_24_hour_forecast.csv",
                     mime="text/csv",
                     key="custom_forecast_download",

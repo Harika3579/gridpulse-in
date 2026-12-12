@@ -1,15 +1,19 @@
-# GridPulse-IN: Next 24-Hour Electricity Demand Forecasting
+# GridPulse-IN: 24-Hour Electricity Demand Forecasting
 
 ![Tests](https://github.com/Harika3579/GridPulse-IN/actions/workflows/tests.yml/badge.svg)
 
-**GridPulse-IN** is a machine learning project that forecasts electricity demand for the next 24 hours using historical hourly electricity demand data.
+**GridPulse-IN** is a machine learning application for short-term electricity demand forecasting. It combines time-series feature engineering, Seasonal Naive forecasting, and LightGBM residual learning to generate predictions for the next 24 hours.
 
-The project combines time-series feature engineering, a Seasonal Naive baseline, and a LightGBM residual learning model to improve short-term demand forecasting.
+The application supports two forecasting modes:
+
+- **Indian Grid Forecast:** Forecasts electricity demand using a historical Indian electricity dataset.
+- **Custom Dataset Forecast:** Allows users to upload their own hourly electricity-demand CSV, train a separate forecasting model, evaluate its performance, and generate a 24-hour forecast.
 
 ## Table of Contents
 
 - [Problem Statement](#problem-statement)
 - [Project Objectives](#project-objectives)
+- [Forecasting Modes](#forecasting-modes)
 - [Dataset](#dataset)
 - [System Architecture](#system-architecture)
 - [Methodology](#methodology)
@@ -27,24 +31,84 @@ The project combines time-series feature engineering, a Seasonal Naive baseline,
 
 Electricity demand fluctuates throughout the day due to time-dependent consumption patterns, consumer behavior, weather conditions, and other influencing factors.
 
-Short-term demand forecasting can help electricity grid operators anticipate demand and support generation and supply planning.
+Accurate short-term electricity demand forecasting can help grid operators anticipate demand and support generation and supply planning.
 
-This project investigates whether a machine learning model can improve upon a simple seasonal forecasting approach by learning patterns in historical electricity demand.
+This project investigates whether machine learning models can improve upon a seasonal forecasting approach by learning patterns from historical electricity consumption data.
 
 ## Project Objectives
 
 - Analyze historical hourly electricity demand.
-- Develop a structured preprocessing and feature engineering pipeline.
+- Develop a structured data preprocessing and feature engineering pipeline.
 - Generate forecasts for 24 future hourly intervals.
 - Establish a Seasonal Naive forecasting baseline.
 - Develop a LightGBM residual learning model.
-- Evaluate performance using chronological validation and held-out test datasets.
-- Build an interactive Streamlit dashboard for forecast visualization and evaluation.
+- Evaluate forecasting performance using chronological data splitting.
+- Allow users to upload and forecast their own electricity-demand datasets.
+- Compare machine learning predictions against a baseline model.
+- Build an interactive Streamlit dashboard.
 - Implement automated testing using Pytest and GitHub Actions.
+
+## Forecasting Modes
+
+GridPulse-IN provides two independent forecasting workflows.
+
+### 1. Indian Grid Forecast
+
+This mode uses a historical Indian electricity-demand dataset.
+
+Features:
+
+- Historical electricity-demand visualization.
+- Next 24-hour demand forecast.
+- Seasonal Naive and LightGBM residual model comparison.
+- Validation and held-out test metrics.
+- Forecast horizon analysis.
+- Historical date-range selection.
+- Forecast CSV download.
+
+The original trained model and historical forecasting pipeline remain separate from the custom forecasting workflow.
+
+### 2. Custom Dataset Forecast
+
+This mode allows users to upload their own hourly electricity-demand data in CSV format.
+
+**User workflow:**
+
+1. Select Custom Dataset Forecast.
+2. Upload an electricity-demand CSV file.
+3. Select the timestamp column.
+4. Select the electricity-demand column.
+5. Validate the uploaded dataset.
+6. Generate supervised time-series features.
+7. Train and evaluate a LightGBM residual model.
+8. Generate the next 24-hour forecast.
+9. View forecast visualizations and evaluation metrics.
+10. Download the forecast as a CSV file.
+
+**Dataset requirements**
+
+| Requirement | Description |
+|---|---|
+| File format | CSV |
+| Timestamp | Valid timestamp column |
+| Demand | Numeric electricity-demand column |
+| Frequency | Continuous hourly observations |
+| Minimum history | 1,000 observations |
+| Demand values | Positive numerical values |
+| Duplicate timestamps | Not allowed |
+| Missing hourly intervals | Not allowed |
+
+The application validates the uploaded dataset before model training. Invalid timestamps, non-numeric demand values, duplicate timestamps, missing hourly intervals, and insufficient historical observations are rejected.
+
+Each uploaded dataset is processed independently. Its trained model and forecast do not overwrite the original Indian Grid forecasting artifacts.
+
+The dashboard preserves generated results across Streamlit reruns using session state.
 
 ## Dataset
 
-The project uses historical electricity demand data stored in an Excel workbook.
+### Indian Grid Dataset
+
+The original forecasting pipeline uses historical electricity-demand data stored in an Excel workbook.
 
 | Attribute | Details |
 |---|---|
@@ -62,7 +126,17 @@ The workbook contains timestamp, demand, wind, solar, and total generation measu
 
 The dataset is historical and does not represent live electricity demand.
 
+### Custom Dataset
+
+Users can supply their own hourly electricity-demand CSV files.
+
+The custom forecasting workflow uses the selected timestamp and demand columns to perform validation, feature engineering, model training, evaluation, and forecasting.
+
+Custom uploaded datasets are not required to have the same column names as the original Indian Grid dataset.
+
 ## System Architecture
+
+### Indian Grid Forecast
 
 ```mermaid
 flowchart TD
@@ -79,14 +153,34 @@ flowchart TD
     J --> K
     K --> L["Streamlit Dashboard"]
     K --> M["Forecast CSV"]
-    N["Pytest"] --> O["GitHub Actions"]
+```
+
+### Custom Dataset Forecast
+
+```mermaid
+flowchart TD
+    A["User Uploads CSV"] --> B["Column Selection"]
+    B --> C["Dataset Validation"]
+    C --> D["Time-Series Feature Engineering"]
+    D --> E["Supervised Dataset"]
+    E --> F["Chronological Data Split"]
+    F --> G["Seasonal Naive Baseline"]
+    F --> H["LightGBM Residual Training"]
+    G --> I["Baseline Evaluation"]
+    H --> J["Model Evaluation"]
+    I --> K["Performance Comparison"]
+    J --> K
+    K --> L["Final Model Training"]
+    L --> M["Next 24-Hour Forecast"]
+    M --> N["Streamlit Visualization"]
+    M --> O["Downloadable CSV"]
 ```
 
 ## Methodology
 
 ### 1. Data Preprocessing
 
-The preprocessing pipeline performs:
+The original preprocessing pipeline performs:
 
 - Excel data loading.
 - Timestamp parsing and validation.
@@ -99,9 +193,11 @@ The preprocessing pipeline performs:
 
 The resulting dataset contains 12,984 valid hourly observations.
 
+The custom forecasting workflow performs its own CSV validation before feature generation.
+
 ### 2. Feature Engineering
 
-The project transforms the time-series data into a supervised learning dataset.
+The project transforms time-series observations into supervised learning datasets.
 
 **Lag features**
 
@@ -135,20 +231,22 @@ Sine and cosine transformations represent recurring time patterns such as:
 
 The model incorporates the forecast horizon to distinguish between the 24 future prediction intervals.
 
-The resulting supervised dataset contains 303,252 rows and 27 columns, including timestamps and the target variable.
+The original Indian Grid supervised dataset contains 303,252 rows and 27 columns, including timestamps and the target variable.
+
+The custom forecasting workflow generates equivalent time-series features from the user's uploaded demand history.
 
 ### 3. Chronological Data Splitting
 
-Since the project deals with time-series forecasting, observations are divided chronologically rather than randomly.
+Since this project deals with time-series forecasting, observations are divided chronologically rather than randomly.
 
-The splitting strategy uses:
+The original forecasting pipeline uses:
 
 - 70% for training.
 - 15% for validation.
 - Remaining observations for final testing.
 - A 24-hour embargo between dataset splits to reduce temporal leakage.
 
-The final test set is kept separate from model selection and validation-based decisions.
+The custom forecasting workflow also uses chronological train, validation, and test partitions.
 
 ### 4. Seasonal Naive Baseline
 
@@ -156,7 +254,7 @@ A Seasonal Naive model is established as the baseline.
 
 For each forecast timestamp, it uses electricity demand from the corresponding hour of the previous day.
 
-This provides a simple benchmark for evaluating whether the machine learning model adds predictive value.
+This provides a benchmark for evaluating whether the machine learning model adds predictive value.
 
 ### 5. LightGBM Residual Learning
 
@@ -168,6 +266,8 @@ The final forecast is calculated as:
 
 This approach allows the model to learn corrections to the daily seasonal pattern.
 
+The custom forecasting workflow trains a separate model using the uploaded dataset.
+
 ## Model Evaluation
 
 The models are evaluated using three regression metrics:
@@ -176,7 +276,7 @@ The models are evaluated using three regression metrics:
 - **RMSE (Root Mean Squared Error):** Penalizes larger prediction errors more heavily.
 - **MAPE (Mean Absolute Percentage Error):** Measures average absolute percentage error.
 
-### Validation Results
+### Indian Grid Forecast — Validation Results
 
 | Metric | Seasonal Naive | Residual LightGBM |
 |---|---:|---:|
@@ -186,7 +286,7 @@ The models are evaluated using three regression metrics:
 
 **Validation MAE improvement: 29.56%**
 
-### Held-Out Test Results
+### Indian Grid Forecast — Held-Out Test Results
 
 | Metric | Seasonal Naive | Residual LightGBM |
 |---|---:|---:|
@@ -200,24 +300,56 @@ The residual LightGBM model outperformed the Seasonal Naive baseline on the held
 
 It also achieved lower MAE across all 24 forecast horizons in the test evaluation.
 
-These results describe performance on the available historical dataset and do not guarantee future forecasting accuracy.
+### Custom Dataset Forecast — Demonstration
+
+The custom forecasting workflow was tested using a synthetic hourly electricity-demand dataset containing 1,200 observations.
+
+| Attribute | Result |
+|---|---:|
+| Historical observations | 1,200 |
+| Supervised samples | 20,160 |
+| Test samples | 2,448 |
+| Test MAE improvement | 38.91% |
+| Forecast horizon | 24 hours |
+
+The LightGBM residual model achieved a 38.91% reduction in test MAE compared with the Seasonal Naive baseline on this demonstration dataset.
+
+**Important:** This is a result from synthetic test data. It demonstrates the custom forecasting workflow and is not evidence of the same performance on real-world electricity-demand datasets.
+
+Performance on user-uploaded datasets will vary depending on data quality, history length, and demand patterns.
 
 ## Dashboard
 
-The project includes an interactive Streamlit dashboard for exploring forecasts and model performance.
+The project includes an interactive Streamlit dashboard with two forecasting modes.
 
-Dashboard features:
+**Indian Grid Forecast**
 
-- Next 24-hour electricity demand forecast.
-- Comparison between the residual model and Seasonal Naive baseline.
-- Historical electricity demand visualization.
+- Historical electricity-demand visualization.
+- Next 24-hour demand forecast.
+- Comparison between Seasonal Naive and LightGBM residual predictions.
 - Selectable historical date ranges.
-- Validation and held-out test performance metrics.
+- Validation and held-out test metrics.
 - Horizon-wise model evaluation.
 - Forecast data table.
 - CSV forecast download.
 
-**Note:** The dashboard uses historical data ending June 24, 2025. Its forecast is a historical-data demonstration, not a live electricity demand forecast.
+**Custom Dataset Forecast**
+
+- CSV dataset upload.
+- Timestamp and demand column selection.
+- Automatic dataset validation.
+- Supervised time-series feature generation.
+- Custom LightGBM model training.
+- Chronological test evaluation.
+- MAE, RMSE, and MAPE comparison.
+- Test-period date reporting.
+- 24-hour forecast visualization.
+- Peak and average forecast demand.
+- Forecast results table.
+- Clean five-column CSV download.
+- Session-state persistence of generated results.
+
+**Note:** The Indian Grid dashboard uses historical data ending June 24, 2025. Its forecast is a historical-data demonstration, not a live electricity-demand forecast.
 
 ## Technology Stack
 
@@ -234,11 +366,9 @@ Dashboard features:
 | CI/CD | GitHub Actions |
 | Version Control | Git, GitHub |
 
-
 ## Project Structure
 
 ```text
-
 GridPulse-IN/
 │
 ├── data/
@@ -256,7 +386,8 @@ GridPulse-IN/
 │   ├── train_residual.py
 │   ├── evaluate.py
 │   ├── evaluate_residual.py
-│   └── forecast.py
+│   ├── forecast.py
+│   └── custom_forecasting.py
 │
 ├── models/
 │
@@ -268,7 +399,8 @@ GridPulse-IN/
 ├── tests/
 │   ├── test_preprocessing.py
 │   ├── test_feature_engineering.py
-│   └── test_forecast.py
+│   ├── test_forecast.py
+│   └── test_custom_forecasting.py
 │
 ├── .github/
 │   └── workflows/
@@ -278,9 +410,7 @@ GridPulse-IN/
 ├── config.py
 ├── .gitignore
 └── README.md
-
 ```
-
 
 ## Installation and Execution
 
@@ -297,7 +427,7 @@ cd GridPulse-IN
 pip install -r requirements.txt
 ```
 
-### 3. Add the raw dataset
+### 3. Run the original Indian Grid forecasting pipeline
 
 Place the Excel workbook inside:
 
@@ -305,43 +435,46 @@ Place the Excel workbook inside:
 data/raw/January 2024- June 2025.xlsx
 ```
 
-### 4. Run preprocessing
+Run preprocessing:
 
 ```bash
 python -m src.preprocessing
 ```
 
-### 5. Run feature engineering
+Run feature engineering:
 
 ```bash
 python -m src.feature_engineering
 ```
 
-### 6. Generate forecasts
-
-After generating the trained model and required artifacts, run:
+Generate forecasts after training the required model and artifacts:
 
 ```bash
 python -m src.forecast
 ```
 
-### 7. Launch the dashboard
-
-After generating the required forecast and report files, run:
+### 4. Launch the dashboard
 
 ```bash
 streamlit run dashboard/app.py
 ```
 
+Select either **Indian Grid Forecast** or **Custom Dataset Forecast** from the sidebar.
+
+For custom forecasting, upload a CSV containing continuous hourly electricity-demand observations, select the timestamp and demand columns, and click **Train Model & Generate Forecast**.
+
+The custom workflow performs validation, training, evaluation, and forecasting directly through the dashboard.
+
 ## Automated Testing
 
-The project includes 19 automated tests covering:
+The project includes **25 automated tests** covering preprocessing, feature engineering, forecast generation, and custom dataset validation.
 
 | Test Module | Coverage |
 |---|---|
 | `test_preprocessing.py` | Data cleaning, duplicate detection, missing hours and invalid numeric values |
 | `test_feature_engineering.py` | Forecast horizons, lag features, target mapping and input validation |
 | `test_forecast.py` | Forecast generation, timestamps, baseline calculation and input validation |
+| `test_custom_forecasting.py` | Custom dataset validation, missing hours, duplicate timestamps, invalid demand and insufficient history |
 
 Run the complete test suite:
 
@@ -349,7 +482,7 @@ Run the complete test suite:
 pytest -v
 ```
 
-**Current test status: 19 passed, 0 warnings.**
+**Latest test status: 25 passed.**
 
 ### Continuous Integration
 
@@ -363,20 +496,23 @@ This helps detect regressions when project code changes.
 
 ## Limitations
 
-- The dataset ends on June 24, 2025.
-- The current project does not use live electricity demand feeds.
+- The original Indian Grid dataset ends on June 24, 2025.
+- The project does not currently use live electricity-demand feeds.
 - Weather forecasts are not included as model inputs.
-- The model relies primarily on historical demand and time-based features.
+- The models rely primarily on historical demand and time-based features.
+- Custom forecasting currently supports hourly electricity-demand datasets, not arbitrary time-series data.
+- Custom uploads require at least 1,000 continuous hourly observations.
 - Forecasting performance may vary with changes in electricity consumption patterns and operating conditions.
 
 ## Future Improvements
 
-- Incorporate weather variables such as temperature, humidity and rainfall.
+- Incorporate weather variables such as temperature, humidity, and rainfall.
 - Experiment with additional time-series forecasting approaches.
-- Investigate regional electricity demand forecasting.
+- Investigate regional electricity-demand forecasting.
 - Improve model monitoring and error analysis.
 - Explore automated data ingestion and updated forecasting pipelines.
-- Evaluate performance on more recent electricity demand datasets.
+- Evaluate performance on more recent real-world electricity-demand datasets.
+- Support additional forecasting horizons and model configurations.
 
 ## Author
 
@@ -388,4 +524,4 @@ GitHub: [Harika3579](https://github.com/Harika3579)
 
 ---
 
-*GridPulse-IN is an academic and portfolio project exploring machine learning approaches to short-term electricity demand forecasting.*
+*GridPulse-IN is an academic and portfolio project exploring machine learning approaches to short-term electricity-demand forecasting.*
