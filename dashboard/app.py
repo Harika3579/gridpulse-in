@@ -3,24 +3,28 @@ import json
 import sys
 from pathlib import Path
 import io
+
 import pandas as pd
 import plotly.express as px
 import streamlit as st
 import numpy as np
 from sklearn.metrics import mean_absolute_error, mean_squared_error
-from src.dashboard_metrics import calculate_test_metrics
+
 # Project paths
 ROOT = Path(__file__).resolve().parents[1]
+
+# Add project root before importing src modules
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
+
 TEST_PREDICTIONS_FILE = ROOT / "reports/test_predictions.csv"
 RAW_FILE = ROOT / "data/processed/grid_demand_clean.csv"
 FORECAST_FILE = ROOT / "reports/next_24h_forecast.csv"
 RESULTS_FILE = ROOT / "reports/residual_model_results.json"
 HORIZON_FILE = ROOT / "reports/residual_horizon_metrics.csv"
 
-# Custom dataset forecasting
-sys.path.insert(0, str(ROOT))
+# Project modules
+from src.dashboard_metrics import calculate_test_metrics
 
 from src.custom_forecasting import (
     validate_dataset,
