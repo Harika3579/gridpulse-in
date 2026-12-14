@@ -11,6 +11,8 @@ from sklearn.metrics import mean_absolute_error, mean_squared_error
 from src.dashboard_metrics import calculate_test_metrics
 # Project paths
 ROOT = Path(__file__).resolve().parents[1]
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
 TEST_PREDICTIONS_FILE = ROOT / "reports/test_predictions.csv"
 RAW_FILE = ROOT / "data/processed/grid_demand_clean.csv"
 FORECAST_FILE = ROOT / "reports/next_24h_forecast.csv"
